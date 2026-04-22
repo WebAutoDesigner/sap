@@ -1,0 +1,10 @@
+node_modules/
+_site/
+dist/
+site/
+_data/asset-map.json
+.env
+.chrome-qa-profile*/
+.chrome-qa-*/
+qa-screenshots/
+_research/qa/

@@ -1,0 +1,7 @@
+_research/
+scripts/
+node_modules/
+_site/
+dist/
+site/
+src/**/*.njk

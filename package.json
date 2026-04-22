@@ -1,0 +1,30 @@
+{
+  "name": "sappodetailing",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "collect:assets": "node scripts/collect-assets.js",
+    "prepare:pages": "node scripts/prepare-pages.js",
+    "prepare:page": "node scripts/prepare-pages.js --page",
+    "prepare": "npm run collect:assets && npm run prepare:pages",
+    "start": "eleventy --serve",
+    "copy:assets": "node scripts/copy-assets.js",
+    "copy:runtime": "node scripts/copy-assets.js --runtime",
+    "quick:build": "npm run prepare:pages && eleventy && npm run copy:assets",
+    "quick:page": "node scripts/quick-page.js",
+    "quick:css": "npm run copy:runtime",
+    "full:build": "npm run collect:assets && npm run quick:build",
+    "build": "npm run prepare && eleventy && npm run copy:assets",
+    "check:links": "node scripts/check-build.js",
+    "qa:snapshot": "node scripts/qa-snapshot.js"
+  },
+  "devDependencies": {
+    "@11ty/eleventy": "^2.0.1"
+  },
+  "dependencies": {
+    "dotenv": "^16.0.0"
+  }
+}
