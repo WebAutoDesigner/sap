@@ -15,10 +15,17 @@
     "copy:runtime": "node scripts/copy-assets.js --runtime",
     "quick:build": "npm run prepare:pages && eleventy && npm run copy:assets",
     "quick:page": "node scripts/quick-page.js",
+    "quick:home": "node scripts/quick-page.js /",
+    "quick:services": "node scripts/quick-page.js /vse-uslugi/",
+    "quick:price": "node scripts/quick-page.js /price/",
+    "quick:contact": "node scripts/quick-page.js /contact/",
+    "quick:key": "node scripts/quick-key-pages.js",
     "quick:css": "npm run copy:runtime",
     "full:build": "npm run collect:assets && npm run quick:build",
     "build": "npm run prepare && eleventy && npm run copy:assets",
     "check:links": "node scripts/check-build.js",
+    "qa:key": "node scripts/qa-key-pages.js",
+    "verify:key": "npm run quick:build && npm run check:links && npm run qa:key",
     "qa:snapshot": "node scripts/qa-snapshot.js"
   },
   "devDependencies": {

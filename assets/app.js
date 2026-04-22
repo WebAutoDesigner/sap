@@ -203,6 +203,6 @@
   var map = document.getElementById("map");
   if (map) {
     map.classList.add("sappo-map-placeholder");
-    map.innerHTML = "<span>Санкт-Петербург, пр. Юрия Гагарина, д. 2, корп. 3</span>";
+    map.innerHTML = "";
   }
 })();

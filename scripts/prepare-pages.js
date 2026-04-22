@@ -103,6 +103,14 @@ function applyContactOverrides(html) {
     .replace(/Специалист\s+SAPP[A-Z]*DETAILING/g, "Менеджер");
 }
 
+function applyQuizTextOverrides(html) {
+  const quizDescription = "Получите расчет стоимости услуги от менеджера детейлинг центра";
+  return html.replace(
+    /(<span class="t862__quiz-description-text" field="descr">)[\s\S]*?(<\/span>)/i,
+    `$1${quizDescription}$2`
+  );
+}
+
 function updateRecord(html, recid, updater) {
   const pattern = new RegExp(`<div id="${recid}" class="[^"]*\\br\\b[^"]*\\bt-rec\\b[^"]*"[\\s\\S]*?(?=<div id="rec\\d+" class="[^"]*\\br\\b[^"]*\\bt-rec\\b|<footer|</body>)`, "i");
   return html.replace(pattern, updater);
@@ -115,17 +123,26 @@ function replaceTextFieldInRecord(html, recid, fieldId, value) {
   ));
 }
 
+function replaceElementAtomContentInRecord(html, recid, elementId, value) {
+  return updateRecord(html, recid, (record) => {
+    const elementPattern = new RegExp(`(<div class=['"]t396__elem[^'"]*\\btn-elem__\\d+${elementId}\\b[\\s\\S]*?data-elem-id=['"]${elementId}['"][\\s\\S]*?<div class=['"]tn-atom['"][^>]*>)[\\s\\S]*?(</div>)`, "i");
+    return record.replace(elementPattern, `$1${value}$2`);
+  });
+}
+
 function removeZeroElementInRecord(html, recid, elementId) {
   return updateRecord(html, recid, (record) => {
+    const styleRulePattern = new RegExp(`#${recid}[^{}]*\\[data-elem-id=["']${elementId}["'][^{}]*\\{[^{}]*\\}`, "g");
+    let nextRecord = record.replace(styleRulePattern, "");
     const marker = new RegExp(`<div class='t396__elem[^']*\\btn-elem__\\d+${elementId}\\b[\\s\\S]*?data-elem-id='${elementId}'`, "i");
-    const match = marker.exec(record);
-    if (!match) return record;
+    const match = marker.exec(nextRecord);
+    if (!match) return nextRecord;
     const start = match.index;
-    const rest = record.slice(start + match[0].length);
+    const rest = nextRecord.slice(start + match[0].length);
     const nextElement = rest.search(/<div class='t396__elem/i);
-    if (nextElement < 0) return record;
+    if (nextElement < 0) return nextRecord;
     const end = start + match[0].length + nextElement;
-    return record.slice(0, start) + record.slice(end);
+    return nextRecord.slice(0, start) + nextRecord.slice(end);
   });
 }
 
@@ -173,7 +190,7 @@ function servicesBlock() {
 <section class="sappo-services" aria-labelledby="sappo-services-title">
   <div class="sappo-services__inner">
     <div class="sappo-services__head">
-      <h2 id="sappo-services-title">УСЛУГИ:</h2>
+      <h2 id="sappo-services-title">${site.home.servicesTitle}</h2>
       <p>${site.home.servicesDescription}</p>
     </div>
     <div class="sappo-services__grid">
@@ -186,8 +203,7 @@ ${serviceCards}
 function reviewsBlock() {
   const reviewCards = site.reviews.items.map((review, index) => {
     const initial = (review.name || "").trim().slice(0, 1) || "?";
-    const sourceClass = index % 2 === 0 ? "twogis" : "yandex";
-    const sourceLabel = index % 2 === 0 ? "2&#1043;" : "&#1071;";
+    const source = site.reviewSources[review.source] || site.reviewSources.twogis;
     return `
         <article class="sappo-reviews__card">
           <div class="sappo-reviews__top">
@@ -196,7 +212,7 @@ function reviewsBlock() {
               <span class="sappo-reviews__name">${review.name}</span>
               <span class="sappo-reviews__stars" aria-label="5 Р·РІРµР·Рґ РёР· 5">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
             </div>
-            <span class="sappo-reviews__source sappo-reviews__source--${sourceClass}" aria-hidden="true">${sourceLabel}</span>
+            <span class="sappo-reviews__source sappo-reviews__source--${source.className}" aria-hidden="true">${source.labelHtml}</span>
           </div>
           <p class="sappo-reviews__text">${review.text}</p>
         </article>`;
@@ -253,7 +269,101 @@ function applyPriceCustomisations(html, route) {
 
 function applyContactCustomisations(html, route) {
   if (route.permalink !== "/contact/") return html;
-  return replaceTextFieldInRecord(html, "rec351450099", "1642970438006", "");
+  let next = replaceTextFieldInRecord(html, "rec351450099", "1642970438006", "");
+  next = replaceElementAtomContentInRecord(next, "rec351450099", "1630401683461", site.contactBlock.address);
+  next = replaceTextFieldInRecord(next, "rec351450099", "1642938166224", site.contactBlock.hours);
+  next = replaceTextFieldInRecord(next, "rec351450099", "1642938271482", "");
+  next = replaceTextFieldInRecord(next, "rec351450099", "1630401738225", "");
+  next = replaceTextFieldInRecord(next, "rec351450099", "1642940683216", "");
+  next = replaceElementAtomContentInRecord(next, "rec351450099", "1642940030507", "");
+  next = replaceElementAtomContentInRecord(next, "rec351450099", "1642940030503", "");
+  [
+    "1630401738225",
+    "1642940683216",
+    "1642940030507",
+    "1642940030503",
+    "1642948482825",
+    "1643031805857",
+    "1643032275237"
+  ].forEach((elementId) => {
+    next = removeZeroElementInRecord(next, "rec351450099", elementId);
+  });
+  return next;
+}
+
+function contactBlock() {
+  const { brandName, contacts, contactBlock: contact } = site;
+  const socials = contact.socials.map((social) => `
+        <a class="sappo-contacts__social" href="${social.href}" target="_blank" rel="noopener" aria-label="${social.label}">
+          <img src="${localAsset(social.icon)}" alt="">
+        </a>`).join("");
+
+  return `
+<section class="sappo-contacts" aria-labelledby="sappo-contacts-title">
+  <div class="sappo-contacts__inner">
+    <h2 id="sappo-contacts-title">КОНТАКТЫ:</h2>
+    <div class="sappo-contacts__grid">
+      <div class="sappo-contacts__studio">
+        <h3>${brandName}</h3>
+        <p>${contact.description}</p>
+        <div class="sappo-contacts__socials" aria-label="Социальные сети">
+${socials}
+        </div>
+      </div>
+      <div class="sappo-contacts__list">
+        <a href="${contacts.phoneHref}">${contacts.phoneDisplay}</a>
+        <a href="mailto:${contacts.email}">${contacts.email}</a>
+        <p>${contact.address}</p>
+        <p>${contact.hours}</p>
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+
+function applyHomeContactCustomisations(html, route) {
+  if (route.permalink !== "/") return html;
+  return updateRecord(html, "rec298947683", contactBlock);
+}
+
+function footerLinksBlock() {
+  const primaryLinks = site.footerLinks.primary.map((link) => (
+    `      <a href="${link.href}">${link.label}</a>`
+  )).join("\n");
+  const legalLinks = site.footerLinks.legal.map((link) => (
+    `      <a href="${link.href}">${link.label}</a>`
+  )).join("\n");
+
+  return `
+<section class="sappo-footer-links" aria-label="Навигация внизу страницы">
+  <div class="sappo-footer-links__inner">
+    <nav class="sappo-footer-links__column sappo-footer-links__column--primary" aria-label="Основные разделы">
+${primaryLinks}
+    </nav>
+    <nav class="sappo-footer-links__column sappo-footer-links__column--legal" aria-label="Документы">
+${legalLinks}
+    </nav>
+  </div>
+</section>`;
+}
+
+function applyFooterLinksCustomisations(html) {
+  let next = html;
+  let inserted = false;
+  site.tildaRecords.footerRecords.forEach((recid) => {
+    if (!next.includes(`<div id="${recid}"`)) return;
+    next = updateRecord(next, recid, () => {
+      if (inserted) return "";
+      inserted = true;
+      return footerLinksBlock();
+    });
+  });
+
+  if (!inserted && !next.includes("sappo-footer-links")) {
+    next = next.replace(/(<\/footer>)/i, `${footerLinksBlock()}$1`);
+  }
+
+  return next;
 }
 
 function applyHeadCityCleanup(html, route) {
@@ -266,6 +376,25 @@ function applyHeadCityCleanup(html, route) {
     .replace(/\s+—\s*Sappodetailing/g, " — Sappodetailing")
     .replace(/\s+\./g, ".")
   );
+}
+
+function removeOldCityReferences(html) {
+  const oldCity = "\u0421\u0430\u043d\u043a\u0442-\u041f\u0435\u0442\u0435\u0440\u0431\u0443\u0440\u0433";
+  const oldStreet = "\u043f\u0440. \u042e\u0440\u0438\u044f \u0413\u0430\u0433\u0430\u0440\u0438\u043d\u0430, \u0434. 2, \u043a\u043e\u0440\u043f. 3";
+  const oldStreetNoComma = "\u043f\u0440. \u042e\u0440\u0438\u044f \u0413\u0430\u0433\u0430\u0440\u0438\u043d\u0430, \u0434. 2 \u043a\u043e\u0440\u043f. 3";
+  const oldStreetShort = "\u043f\u0440. \u042e\u0440\u0438\u044f \u0413\u0430\u0433\u0430\u0440\u0438\u043d\u0430, \u0434. 2, \u043a. 3";
+
+  return html
+    .replace(new RegExp(`\u0420\u043e\u0441\u0441\u0438\u044f,\\s*\u0433\\.\\s*${oldCity},\\s*${oldStreetNoComma}`, "g"), "")
+    .replace(new RegExp(`\\s*<br\\s*/?>\\s*\u0424\u0430\u043a\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0430\u0434\u0440\u0435\u0441:\\s*196105,\\s*<br\\s*/?>\\s*\u0433\\.\\s*,\\s*<br\\s*/?>\\s*${oldStreetShort}`, "g"), "")
+    .replace(new RegExp(`196105,\\s*${oldCity},\\s*${oldStreet}`, "g"), "")
+    .replace(new RegExp(`${oldCity},\\s*<br\\s*/?>\\s*${oldStreet}`, "g"), "")
+    .replace(new RegExp(`${oldCity},\\s*${oldStreet}`, "g"), "")
+    .replace(new RegExp(oldStreetShort, "g"), "")
+    .replace(new RegExp(oldStreet, "g"), "")
+    .replace(new RegExp(oldStreetNoComma, "g"), "")
+    .replace(new RegExp(`\\s+[\u0432\u0412](?:&nbsp;|\\s)+${oldCity}`, "g"), "")
+    .replace(new RegExp(oldCity, "g"), "");
 }
 
 function restoreAbsoluteSeoUrls(html, route) {
@@ -361,11 +490,15 @@ function normalise(html, route) {
   next = injectLocalRuntime(next);
   next = restoreAbsoluteSeoUrls(next, route);
   next = applyContactOverrides(next);
+  next = applyQuizTextOverrides(next);
   next = applyHomeCustomisations(next, route);
   next = applyServicesCustomisations(next, route);
   next = applyPriceCustomisations(next, route);
   next = applyContactCustomisations(next, route);
+  next = applyHomeContactCustomisations(next, route);
+  next = applyFooterLinksCustomisations(next);
   next = applyHeadCityCleanup(next, route);
+  next = removeOldCityReferences(next);
   next = applyClassDescriptionCleanup(next);
   next = replaceZeroImagesByAsset(next, site.tildaRecords.shieldLogoAssetFragment, site.brandName);
   next = injectBrandCriticalStyles(next);

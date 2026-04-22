@@ -6,5 +6,6 @@ _data/asset-map.json
 .env
 .chrome-qa-profile*/
 .chrome-qa-*/
+.chrome-inspect-profile*/
 qa-screenshots/
 _research/qa/
